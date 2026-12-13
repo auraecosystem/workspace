@@ -1,6 +1,6 @@
 # RODA Local Agent Runtime
 
-RODA is a Python CLI that connects to a local model server exposing the OpenAI-compatible Chat Completions API. Ollama's OpenAI-compatible endpoint is the default; compatible local servers can be configured with environment variables.
+RODA requires Python 3.10 or newer. It is a Python CLI that connects to a local model server exposing the OpenAI-compatible Chat Completions API. Ollama's OpenAI-compatible endpoint is the default; compatible local servers can be configured with environment variables.
 
 ## Included
 
