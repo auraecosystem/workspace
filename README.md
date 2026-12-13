@@ -76,6 +76,17 @@ Build and test commands require the external EnglishScript SDK, runtime librarie
 
 See [projects/README.md](projects/README.md) for submodule operations and command details, and [the RODA agent contract](.roda/agents/englishscript.md) for responsibilities and validation boundaries.
 
+## RODA local agent runtime
+
+RODA now has a dependency-free Python CLI that connects to a local OpenAI-compatible model server. Configure `RODA_BASE_URL` and the installed `RODA_MODEL`, then run:
+
+```sh
+python3 -m roda doctor
+python3 -m roda chat
+```
+
+Inside Neovim, use `:RodaDoctor` or `:RodaChat`. RODA can inspect workspace files, read Git status, and run a fixed allowlist of validation checks. It cannot write files, execute arbitrary shell commands, install software, or push/merge code. No model weights or inference server are bundled; a local backend must be installed and started separately. See [RODA runtime documentation](docs/roda-runtime.md).
+
 ## tmux key bindings
 
 The prefix is `Alt-x` (Meta-x), preserving the historical configuration. Some terminal and mobile keyboard combinations cannot reliably send Meta-x. If yours cannot, edit `tmux/tmux.conf` and replace `M-x` with `C-a`.
