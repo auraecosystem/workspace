@@ -10,7 +10,7 @@ A portable, unified terminal development environment combining this repository's
 - `projects/englishscript`: EnglishScript and Alvin AI, tracked as a Git submodule.
 - `.roda/agents/englishscript.md`: RODA AI's independent project-agent contract for EnglishScript.
 
-The existing Neovim configuration remains at the repository root; it is not duplicated into a nested `nvim/` directory.
+The existing Neovim configuration remains at the repository root; it is not duplicated into a nested `nvim/` directory. Module loading respects the repository's case-sensitive `lua/Config` and `lua/Plug-ins` paths.
 
 ## Requirements
 
@@ -53,13 +53,28 @@ tmux
 
 Neovim bootstraps lazy.nvim on first launch. Inside Neovim, run `:checkhealth`, `:Lazy`, and `:Mason` to inspect setup.
 
-## EnglishScript workspace mirror
+## EnglishScript + RODA AI integration
 
 The full EnglishScript/Alvin AI repository is linked at `projects/englishscript` from `auraecosystem/Es`, tracking its `draft` branch at a reviewed, pinned commit. The upstream repository remains authoritative; this workspace stores only the submodule reference and workspace-specific integration material.
 
 RODA AI is designated as the independent workspace-level engineering agent for EnglishScript. It is separate from Alvin AI. The agent contract is documented in `.roda/agents/englishscript.md`; this configuration does not claim that a RODA model runtime or API is already connected.
 
-See [projects/README.md](projects/README.md) for submodule operations and [the RODA agent contract](.roda/agents/englishscript.md) for responsibilities and validation boundaries.
+The Neovim integration adds these commands:
+
+| Command | Action |
+|---|---|
+| `:EnglishScript` | Browse the submodule with Telescope |
+| `:EnglishScriptReadme` | Open upstream README |
+| `:EnglishScriptArchitecture` | Open architecture documentation |
+| `:EnglishScriptAudit` | Open upstream audit |
+| `:EnglishScriptBuild` | Run `make all` in the submodule |
+| `:EnglishScriptTest` | Run `make test` in the submodule |
+| `:EnglishScriptStatus` | Show the pinned submodule revision |
+| `:RodaEnglishScript` | Open RODA's project-agent contract |
+
+Build and test commands require the external EnglishScript SDK, runtime libraries, and data dependencies described in the upstream developer guide. They report actual command exit status; they do not imply that unavailable dependencies are installed.
+
+See [projects/README.md](projects/README.md) for submodule operations and command details, and [the RODA agent contract](.roda/agents/englishscript.md) for responsibilities and validation boundaries.
 
 ## tmux key bindings
 
@@ -120,6 +135,7 @@ Run these checks after installing dependencies:
 
 ```sh
 sh -n scripts/install.sh
+python scripts/check-workspace.py
 tmux -V
 tmux -f "$HOME/.config/tmux/tmux.conf" -L aura-check new-session -d
 tmux -L aura-check kill-server
@@ -129,7 +145,7 @@ nvim --headless '+checkhealth' +qa
 For Lua syntax validation (requires `luac`):
 
 ```sh
-find . -name '*.lua' -print0 | xargs -0 -n1 luac -p
+find init.lua lua -type f -name '*.lua' -print0 | xargs -0 -r -n1 luac -p
 ```
 
-These commands are validation instructions; a successful repository update does not imply they have been run on every target machine.
+GitHub Actions runs structural, shell, Lua syntax, and tmux configuration checks. These do not build Alvin; the native EnglishScript SDK/runtime tests remain a separate validation step.
