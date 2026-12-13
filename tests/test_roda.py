@@ -1,4 +1,5 @@
 """Unit tests for RODA's local safety boundary and approval flow."""
+import json
 import unittest
 from unittest.mock import patch
 from roda import tools
@@ -63,7 +64,7 @@ class WorkspaceToolTests(unittest.TestCase):
                     "id": "call-1",
                     "function": {
                         "name": "workspace_read_file",
-                        "arguments": "{\\"path\\":\\"README.md\\"}",
+                        "arguments": json.dumps({"path": "README.md"}),
                     },
                 }],
             }}]
