@@ -1,0 +1,4 @@
+[submodule "projects/englishscript"]
+	path = projects/englishscript
+	url = https://github.com/auraecosystem/Es.git
+	branch = draft

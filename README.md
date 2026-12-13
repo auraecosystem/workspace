@@ -7,6 +7,8 @@ A portable, unified terminal development environment combining this repository's
 - Repository root: Neovim configuration (`init.lua`, `lua/`, and this documentation).
 - `tmux/tmux.conf`: modern tmux configuration with Vim-style navigation.
 - `scripts/install.sh`: backup-first symlink installer.
+- `projects/englishscript`: EnglishScript and Alvin AI, tracked as a Git submodule.
+- `.roda/agents/englishscript.md`: RODA AI's independent project-agent contract for EnglishScript.
 
 The existing Neovim configuration remains at the repository root; it is not duplicated into a nested `nvim/` directory.
 
@@ -26,8 +28,16 @@ Language servers (clangd, lua-language-server, pyright, typescript-language-serv
 From a clone of this repository:
 
 ```sh
+git clone --recurse-submodules https://github.com/auraecosystem/workspace.git
+cd workspace
 chmod +x scripts/install.sh
 ./scripts/install.sh
+```
+
+If the repository was cloned without submodules, initialize the project mirror with:
+
+```sh
+git submodule update --init --recursive
 ```
 
 The installer links the repository root to `$XDG_CONFIG_HOME/nvim` (or `~/.config/nvim`) and links the tmux configuration to `$XDG_CONFIG_HOME/tmux/tmux.conf`. Existing files, directories, and symlinks at those destinations are moved to timestamped `.backup-YYYYMMDD-HHMMSS` paths before links are created. If a backup path already exists, installation stops rather than overwriting it.
@@ -42,6 +52,14 @@ tmux
 ```
 
 Neovim bootstraps lazy.nvim on first launch. Inside Neovim, run `:checkhealth`, `:Lazy`, and `:Mason` to inspect setup.
+
+## EnglishScript workspace mirror
+
+The full EnglishScript/Alvin AI repository is linked at `projects/englishscript` from `auraecosystem/Es`, tracking its `draft` branch at a reviewed, pinned commit. The upstream repository remains authoritative; this workspace stores only the submodule reference and workspace-specific integration material.
+
+RODA AI is designated as the independent workspace-level engineering agent for EnglishScript. It is separate from Alvin AI. The agent contract is documented in `.roda/agents/englishscript.md`; this configuration does not claim that a RODA model runtime or API is already connected.
+
+See [projects/README.md](projects/README.md) for submodule operations and [the RODA agent contract](.roda/agents/englishscript.md) for responsibilities and validation boundaries.
 
 ## tmux key bindings
 
