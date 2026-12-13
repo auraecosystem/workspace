@@ -1,4 +1,4 @@
-"""Unit tests for RODA's local safety boundary."""
+"""Unit tests for RODA's local safety boundary and approval flow."""
 import unittest
 from unittest.mock import patch
 from roda import tools
@@ -9,28 +9,50 @@ from roda.client import RodaClient
 class WorkspaceToolTests(unittest.TestCase):
     def test_read_file_inside_workspace(self):
         self.assertIn("RODA", tools.read_file(".roda/agents/englishscript.md"))
+
     def test_reject_parent_traversal(self):
         with self.assertRaises(ValueError):
             tools.read_file("../../etc/passwd")
+
     def test_reject_git_internals(self):
         with self.assertRaises(ValueError):
             tools.read_file(".git/config")
+
     def test_reject_secret_files(self):
         for path in (".env", ".envrc", ".ssh/id_ed25519", "secrets/token.txt"):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 tools.read_file(path)
+
     def test_reject_unknown_command(self):
         with self.assertRaises(ValueError):
-            tools.run_check("arbitrary-shell")
+            tools.run_check("arbitrary-shell", approve=lambda *_: True)
+
+    @patch("roda.tools.subprocess.run")
+    def test_check_is_denied_without_approval(self, run):
+        result = tools.run_check("python-tests")
+        self.assertIn("Approval denied", result)
+        run.assert_not_called()
+
+    @patch("roda.tools.subprocess.run")
+    def test_check_runs_only_after_explicit_approval(self, run):
+        run.return_value.returncode = 0
+        run.return_value.stdout = "all tests passed"
+        run.return_value.stderr = ""
+        result = tools.run_check("python-tests", approve=lambda *_: True)
+        self.assertIn("exit_code=0", result)
+        run.assert_called_once()
+
     def test_model_is_required(self):
         with patch.dict("os.environ", {}, clear=True):
             with self.assertRaisesRegex(ValueError, "RODA_MODEL is required"):
                 Settings.from_env()
+
     def test_local_backend_defaults(self):
         with patch.dict("os.environ", {"RODA_MODEL": "test-model"}, clear=True):
             settings = Settings.from_env()
         self.assertEqual(settings.base_url, "http://127.0.0.1:11434/v1")
         self.assertEqual(settings.model, "test-model")
+
     def test_tool_round_trip(self):
         settings = Settings("http://localhost:11434/v1", "test", None, 10, 2)
         client = RodaClient(settings)
@@ -41,7 +63,7 @@ class WorkspaceToolTests(unittest.TestCase):
                     "id": "call-1",
                     "function": {
                         "name": "workspace_read_file",
-                        "arguments": "{\"path\":\"README.md\"}",
+                        "arguments": "{\\"path\\":\\"README.md\\"}",
                     },
                 }],
             }}]
@@ -49,6 +71,18 @@ class WorkspaceToolTests(unittest.TestCase):
             "choices": [{"message": {"role": "assistant", "content": "Read complete."}}]
         }
         self.assertEqual(client.complete([{"role": "user", "content": "Read README"}]), "Read complete.")
+
+    def test_plan_mode_never_advertises_tools(self):
+        settings = Settings("http://localhost:11434/v1", "test", None, 10, 2)
+        client = RodaClient(settings)
+        seen = {}
+        def fake_post(payload):
+            seen.update(payload)
+            return {"choices": [{"message": {"role": "assistant", "content": "1. Inspect files."}}]}
+        client._post = fake_post
+        self.assertIn("Inspect files", client.plan("review this"))
+        self.assertNotIn("tools", seen)
+        self.assertNotIn("tool_choice", seen)
 
 
 if __name__ == "__main__":
