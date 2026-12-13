@@ -31,12 +31,14 @@ jobs:
       - name: Validate workspace structure
         run: python scripts/check-workspace.py
 
+      - name: Run RODA runtime unit tests
+        run: python -m unittest discover -s tests -v
+
       - name: Validate shell installer syntax
         run: sh -n scripts/install.sh
 
       - name: Validate Lua syntax
-        run: |
-          find init.lua lua -type f -name '*.lua' -print0 | xargs -0 -r -n1 luac5.4 -p
+        run: find init.lua lua -type f -name '*.lua' -print0 | xargs -0 -r -n1 luac5.4 -p
 
       - name: Validate tmux configuration
         run: |
