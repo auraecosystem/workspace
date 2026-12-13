@@ -25,6 +25,10 @@ RODA AI is the designated engineering-agent identity for workspace-level English
 
 Alvin AI is the EnglishScript application under development; it is not the supervising workspace agent.
 
+## RODA local runtime
+
+The workspace includes a local Python agent client in `roda/`. It connects to an OpenAI-compatible local inference server and exposes a deliberately read-only tool surface. Configure `RODA_BASE_URL` and `RODA_MODEL`, then use `python3 -m roda doctor` and `python3 -m roda chat`. Neovim provides `:RodaDoctor` and `:RodaChat`. The runtime does not bundle model weights or install an inference server. Details and security limits are documented in [docs/roda-runtime.md](../docs/roda-runtime.md).
+
 ## Submodule workflow
 
 Initialize after cloning:
