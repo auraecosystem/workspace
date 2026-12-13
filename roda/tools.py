@@ -15,7 +15,7 @@ TOOL_SPECS = [
     {"type": "function", "function": {"name": "workspace_list_files", "description": "List visible workspace files under a relative directory.", "parameters": {"type": "object", "properties": {"path": {"type": "string", "default": "."}}, "required": []}}},
     {"type": "function", "function": {"name": "workspace_read_file", "description": "Read a UTF-8, non-secret text file inside the workspace (maximum 64 KiB).", "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}}},
     {"type": "function", "function": {"name": "workspace_git_status", "description": "Read git status for the workspace.", "parameters": {"type": "object", "properties": {}, "required": []}}},
-    {"type": "function", "function": {"name": "workspace_run_check", "description": "Run one predefined validation check. Supported IDs: structure, python-tests, shell-syntax, lua-syntax, tmux-config.", "parameters": {"type": "object", "properties": {"check": {"type": "string", "enum": ["structure", "python-tests", "shell-syntax", "lua-syntax", "tmux-config"]}}, "required": ["check"]}}},
+    {"type": "function", "function": {"name": "workspace_run_check", "description": "Request a human-approved predefined validation check. The user must explicitly approve each run. Supported IDs: structure, python-tests, shell-syntax, lua-syntax, tmux-config.", "parameters": {"type": "object", "properties": {"check": {"type": "string", "enum": ["structure", "python-tests", "shell-syntax", "lua-syntax", "tmux-config"]}}, "required": ["check"]}}},
 ]
 
 
@@ -72,18 +72,22 @@ def git_status() -> str:
     return result.stdout.strip() or "Working tree clean."
 
 
-def run_check(check: str) -> str:
-    commands = {
-        "structure": ["python3", "scripts/check-workspace.py"],
-        "python-tests": ["python3", "-m", "unittest", "discover", "-s", "tests"],
-        "shell-syntax": ["sh", "-n", "scripts/install.sh"],
-        "lua-syntax": ["sh", "-c", "find init.lua lua -type f -name '*.lua' -print0 | xargs -0 -r -n1 luac -p"],
-        "tmux-config": ["tmux", "-f", "tmux/tmux.conf", "-L", "roda-check", "new-session", "-d"],
-    }
-    if check not in commands:
+CHECK_COMMANDS = {
+    "structure": ["python3", "scripts/check-workspace.py"],
+    "python-tests": ["python3", "-m", "unittest", "discover", "-s", "tests"],
+    "shell-syntax": ["sh", "-n", "scripts/install.sh"],
+    "lua-syntax": ["sh", "-c", "find init.lua lua -type f -name '*.lua' -print0 | xargs -0 -r -n1 luac -p"],
+    "tmux-config": ["tmux", "-f", "tmux/tmux.conf", "-L", "roda-check", "new-session", "-d"],
+}
+
+
+def run_check(check: str, approve=None) -> str:
+    if check not in CHECK_COMMANDS:
         raise ValueError("Unsupported check. Arbitrary shell execution is disabled.")
+    if approve is None or not approve(check, tuple(CHECK_COMMANDS[check])):
+        return f"Approval denied; check '{check}' was not run."
     result = subprocess.run(
-        commands[check], cwd=ROOT, capture_output=True, text=True,
+        CHECK_COMMANDS[check], cwd=ROOT, capture_output=True, text=True,
         timeout=120, check=False,
     )
     output = (result.stdout + result.stderr).strip()
@@ -95,7 +99,7 @@ def run_check(check: str) -> str:
     return f"exit_code={result.returncode}\n{output}".strip()
 
 
-def call_tool(name: str, arguments: dict) -> str:
+def call_tool(name: str, arguments: dict, approve=None) -> str:
     if name == "workspace_list_files":
         return list_files(arguments.get("path", "."))
     if name == "workspace_read_file":
@@ -103,5 +107,5 @@ def call_tool(name: str, arguments: dict) -> str:
     if name == "workspace_git_status":
         return git_status()
     if name == "workspace_run_check":
-        return run_check(arguments["check"])
+        return run_check(arguments["check"], approve=approve)
     raise ValueError(f"Unknown tool: {name}")
