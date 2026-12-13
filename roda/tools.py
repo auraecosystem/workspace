@@ -7,38 +7,10 @@ ROOT = Path(__file__).resolve().parents[1]
 MAX_FILE_BYTES = 64 * 1024
 
 TOOL_SPECS = [
-    {
-        "type": "function",
-        "function": {
-            "name": "workspace_list_files",
-            "description": "List tracked workspace files under a relative directory. Hidden directories and .git are excluded.",
-            "parameters": {"type": "object", "properties": {"path": {"type": "string", "default": "."}}, "required": []},
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "workspace_read_file",
-            "description": "Read a UTF-8 text file inside the workspace (maximum 64 KiB).",
-            "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "workspace_git_status",
-            "description": "Read git status for the workspace.",
-            "parameters": {"type": "object", "properties": {}, "required": []},
-        },
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "workspace_run_check",
-            "description": "Run one predefined, read-only validation check. Supported IDs: structure, python-tests, shell-syntax, lua-syntax, tmux-config.",
-            "parameters": {"type": "object", "properties": {"check": {"type": "string", "enum": ["structure", "python-tests", "shell-syntax", "lua-syntax", "tmux-config"]}}, "required": ["check"]},
-        },
-    },
+    {"type": "function", "function": {"name": "workspace_list_files", "description": "List visible workspace files under a relative directory.", "parameters": {"type": "object", "properties": {"path": {"type": "string", "default": "."}}, "required": []}}},
+    {"type": "function", "function": {"name": "workspace_read_file", "description": "Read a UTF-8 text file inside the workspace (maximum 64 KiB).", "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}}},
+    {"type": "function", "function": {"name": "workspace_git_status", "description": "Read git status for the workspace.", "parameters": {"type": "object", "properties": {}, "required": []}}},
+    {"type": "function", "function": {"name": "workspace_run_check", "description": "Run one predefined validation check. Supported IDs: structure, python-tests, shell-syntax, lua-syntax, tmux-config.", "parameters": {"type": "object", "properties": {"check": {"type": "string", "enum": ["structure", "python-tests", "shell-syntax", "lua-syntax", "tmux-config"]}}, "required": ["check"]}}},
 ]
 
 
@@ -61,9 +33,8 @@ def list_files(path: str = ".") -> str:
     for item in sorted(directory.iterdir(), key=lambda p: p.name.lower()):
         if item.name.startswith(".") or item.name == ".git":
             continue
-        suffix = "/" if item.is_dir() else ""
-        rows.append(item.name + suffix)
-    return "\\n".join(rows[:200]) or "(empty directory)"
+        rows.append(item.name + ("/" if item.is_dir() else ""))
+    return "\n".join(rows[:200]) or "(empty directory)"
 
 
 def read_file(path: str) -> str:
@@ -80,10 +51,7 @@ def read_file(path: str) -> str:
 
 
 def git_status() -> str:
-    result = subprocess.run(
-        ["git", "status", "--short", "--branch"], cwd=ROOT,
-        capture_output=True, text=True, timeout=10, check=False,
-    )
+    result = subprocess.run(["git", "status", "--short", "--branch"], cwd=ROOT, capture_output=True, text=True, timeout=10, check=False)
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or "git status failed")
     return result.stdout.strip() or "Working tree clean."
@@ -98,15 +66,12 @@ def run_check(check: str) -> str:
         "tmux-config": ["tmux", "-f", "tmux/tmux.conf", "-L", "roda-check", "new-session", "-d"],
     }
     if check not in commands:
-        raise ValueError("Unsupported check. No arbitrary shell execution is available.")
-    result = subprocess.run(
-        commands[check], cwd=ROOT, capture_output=True, text=True,
-        timeout=120, check=False,
-    )
+        raise ValueError("Unsupported check. Arbitrary shell execution is disabled.")
+    result = subprocess.run(commands[check], cwd=ROOT, capture_output=True, text=True, timeout=120, check=False)
     output = (result.stdout + result.stderr).strip()
     if check == "tmux-config" and result.returncode == 0:
         subprocess.run(["tmux", "-L", "roda-check", "kill-server"], cwd=ROOT, capture_output=True, text=True, timeout=10, check=False)
-    return f"exit_code={result.returncode}\\n{output}".strip()
+    return f"exit_code={result.returncode}\n{output}".strip()
 
 
 def call_tool(name: str, arguments: dict) -> str:
