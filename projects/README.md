@@ -1,29 +1,43 @@
-# Workspace projects
+# Workspace project tooling
 
-## EnglishScript and Alvin AI
+The EnglishScript source remains authoritative in [auraecosystem/Es](https://github.com/auraecosystem/Es). This repository pins it as the `projects/englishscript` submodule.
 
-The full EnglishScript/Alvin application is mounted at `projects/englishscript` as a Git submodule.
+## Neovim commands
 
-- Upstream: https://github.com/auraecosystem/Es
-- Tracked branch: `draft`
-- Pinned revision: `1044837a141d5448bdf2170b18307f1524602e3d`
-- Upstream audit: [docs/audit.md](https://github.com/auraecosystem/Es/blob/draft/docs/audit.md)
-- Architecture: [docs/architecture.md](https://github.com/auraecosystem/Es/blob/draft/docs/architecture.md)
-- Development: [docs/development.md](https://github.com/auraecosystem/Es/blob/draft/docs/development.md)
+The workspace plugin registers these commands when Neovim starts:
 
-Initialize the project after cloning this workspace:
+| Command | Purpose |
+| --- | --- |
+| `:EnglishScript` | Browse EnglishScript files with Telescope |
+| `:EnglishScriptReadme` | Open upstream README |
+| `:EnglishScriptArchitecture` | Open architecture documentation |
+| `:EnglishScriptAudit` | Open the upstream audit |
+| `:EnglishScriptBuild` | Run `make all` in the submodule |
+| `:EnglishScriptTest` | Run `make test` in the submodule |
+| `:EnglishScriptStatus` | Show the pinned Git submodule revision |
+| `:RodaEnglishScript` | Open RODA AI's project-agent contract |
+
+The build and test commands require the external EnglishScript SDK, runtime libraries, and data dependencies described in the upstream developer guide. A terminal exit code is reported; the commands do not manufacture missing dependencies.
+
+## RODA AI boundary
+
+RODA AI is the designated engineering-agent identity for workspace-level EnglishScript research and development. Its operational contract is stored at `.roda/agents/englishscript.md`. The Neovim command opens that contract as local context. No RODA model runtime, API endpoint, model weights, or credentials are installed or implied by this integration.
+
+Alvin AI is the EnglishScript application under development; it is not the supervising workspace agent.
+
+## Submodule workflow
+
+Initialize after cloning:
 
 ```sh
 git submodule update --init --recursive
 ```
 
-Update the pinned project revision deliberately:
+Review and deliberately update the upstream pin:
 
 ```sh
 git submodule update --remote projects/englishscript
 git diff --submodule
-git add .gitmodules projects/englishscript
-git commit -m "chore(workspace): update EnglishScript mirror"
 ```
 
-The submodule keeps the upstream repository authoritative. Workspace-specific integrations and notes belong outside the submodule, so they do not silently fork or overwrite upstream source.
+Commit a reviewed gitlink change only after inspecting the upstream commit and diff.
