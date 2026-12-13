@@ -21,7 +21,7 @@ The build and test commands require the external EnglishScript SDK, runtime libr
 
 ## RODA AI boundary
 
-RODA AI is the designated engineering-agent identity for workspace-level EnglishScript research and development. Its operational contract is stored at `.roda/agents/englishscript.md`. The Neovim command opens that contract as local context. No RODA model runtime, API endpoint, model weights, or credentials are installed or implied by this integration.
+RODA AI is the designated engineering-agent identity for workspace-level EnglishScript research and development. Its operational contract is stored at `.roda/agents/englishscript.md`. The Neovim command opens that contract, and the local Python runtime injects it as project context. The runtime client is implemented, but no inference server or model weights are bundled.
 
 Alvin AI is the EnglishScript application under development; it is not the supervising workspace agent.
 
