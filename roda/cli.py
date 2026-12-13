@@ -34,14 +34,27 @@ def doctor():
     return 0
 
 
+def terminal_approval(check, command):
+    print("\nRODA requests permission to run a predefined validation check.")
+    print(f"Check: {check}")
+    print(f"Command: {' '.join(command)}")
+    print("No file edits, installs, arbitrary shell commands, or Git writes are permitted.")
+    try:
+        answer = input("Approve this check? Type 'yes' to run: ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print("\nApproval canceled.")
+        return False
+    return answer == "yes"
+
+
 def chat():
     try:
-        client = RodaClient(Settings.from_env())
+        client = RodaClient(Settings.from_env(), approval_callback=terminal_approval)
     except ValueError as exc:
         print(f"RODA configuration error: {exc}", file=sys.stderr)
         return 2
-    print("RODA AI local session. Type /exit to quit; /reset clears conversation context.")
-    print("Read-only tools only. No arbitrary shell execution or file editing is enabled.\n")
+    print("RODA AI local session. Type /exit to quit; /reset clears context; /plan <task> creates a plan only.")
+    print("Checks require explicit terminal approval. File writes and arbitrary commands remain disabled.\n")
     history = []
     while True:
         try:
@@ -58,7 +71,10 @@ def chat():
             print("Conversation context cleared.")
             continue
         try:
-            answer = client.ask(prompt, history)
+            if prompt.startswith("/plan "):
+                answer = client.plan(prompt[6:].strip(), history)
+            else:
+                answer = client.ask(prompt, history)
             history.extend([{"role": "user", "content": prompt}, {"role": "assistant", "content": answer}])
             print(f"roda> {answer}\n")
         except (RuntimeError, OSError) as exc:
