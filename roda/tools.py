@@ -29,8 +29,8 @@ def _inside_workspace(relative: str) -> Path:
     if ".git" in parts:
         raise ValueError("Access to Git internals is not permitted.")
     if parts & BLOCKED_DIRS or any(
-        part in BLOCKED_NAMES or "secret" in part or "credential" in part
-        or part.endswith((".pem", ".key")) or part.endswith(".env")
+        part in BLOCKED_NAMES or part.startswith(".env") or "secret" in part or "credential" in part
+        or part.endswith((".pem", ".key"))
         for part in parts
     ):
         raise ValueError("Access to credential or secret files is not permitted.")
