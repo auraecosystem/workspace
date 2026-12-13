@@ -1,51 +1,74 @@
-# Neovim Lua Workstation
+# Aura Terminal Workstation
 
-A modern Lua-based evolution of the supplied Vim and tmux configuration.
+A portable, unified terminal development environment combining this repository's Neovim Lua configuration with tmux.
 
-## Included
+## Repository layout
 
-- Comma leader key and familiar Vim navigation
-- Four-space indentation, search, spelling, autoread and diff helpers
-- C/C++ source/header switching
-- Telescope file search, buffers and ripgrep-powered project search
-- clangd, Lua, Python, TypeScript and Rust LSP setup
-- Completion with nvim-cmp
-- Treesitter highlighting
-- Git signs and Fugitive
-- Neo-tree, Lualine and Gruvbox
-- Large-file guard that avoids changing global editor state
+- Repository root: Neovim configuration (`init.lua`, `lua/`, and this documentation).
+- `tmux/tmux.conf`: modern tmux configuration with Vim-style navigation.
+- `scripts/install.sh`: backup-first symlink installer.
+
+The existing Neovim configuration remains at the repository root; it is not duplicated into a nested `nvim/` directory.
 
 ## Requirements
 
-- Neovim (recommend a current stable release; Neovim 0.10+)
 - Git
-- A C compiler and `make` for the optional Telescope native FZF extension
-- `ripgrep` (`rg`) for live grep
-- Language servers are installed through Mason; C/C++ projects should also have a working `clangd` toolchain.
+- Neovim 0.10+ (0.11+ recommended)
+- tmux 3.2+ (3.3+ recommended)
+- A terminal with 256-color support; true color is preferred
+- `ripgrep` for Telescope live grep
+- `make` and a C compiler for Telescope's optional native FZF extension
+
+Language servers (clangd, lua-language-server, pyright, typescript-language-server, rust-analyzer) can be installed through Mason in Neovim. Some language servers also require their language runtime/toolchain separately.
 
 ## Install
 
-Back up any existing configuration first:
+From a clone of this repository:
 
 ```sh
-mv ~/.config/nvim ~/.config/nvim.backup
+chmod +x scripts/install.sh
+./scripts/install.sh
 ```
 
-Copy this directory's contents into `~/.config/nvim`, preserving the `lua/` folder.
+The installer links the repository root to `$XDG_CONFIG_HOME/nvim` (or `~/.config/nvim`) and links the tmux configuration to `$XDG_CONFIG_HOME/tmux/tmux.conf`. Existing files, directories, and symlinks at those destinations are moved to timestamped `.backup-YYYYMMDD-HHMMSS` paths before links are created. If a backup path already exists, installation stops rather than overwriting it.
 
-Then launch:
+The installer does not install system packages, use elevated privileges, or modify shell startup files. To undo the links, remove the two symlinks and restore the corresponding backup paths if needed.
+
+Launch:
 
 ```sh
 nvim
+tmux
 ```
 
-lazy.nvim bootstraps itself and installs plugins. Run `:checkhealth` after installation.
+Neovim bootstraps lazy.nvim on first launch. Inside Neovim, run `:checkhealth`, `:Lazy`, and `:Mason` to inspect setup.
 
-## Useful keys
+## tmux key bindings
 
-| Key | Action |
+The prefix is `Alt-x` (Meta-x), preserving the historical configuration. Some terminal and mobile keyboard combinations cannot reliably send Meta-x. If yours cannot, edit `tmux/tmux.conf` and replace `M-x` with `C-a`.
+
+After changing the config, reload from inside tmux with the prefix then `r`.
+
+| Binding after prefix | Action |
 |---|---|
-| `,` | Leader |
+| `c` | New window in current directory |
+| `|` | Split left/right |
+| `-` | Split top/bottom |
+| `h j k l` | Move between panes |
+| `H J K L` | Resize pane |
+| `Ctrl-h` / `Ctrl-l` | Previous / next window |
+| `[` then `v` | Begin selection in copy mode |
+| `y` | Copy selection and exit copy mode |
+| `p` | Paste buffer |
+| `P` | Toggle pane logging |
+| `r` | Reload tmux config |
+
+## Neovim key bindings
+
+Leader is comma.
+
+| Binding | Action |
+|---|---|
 | `,ff` / `Ctrl-p` | Find files |
 | `,fg` | Live grep |
 | `,fa` | Search word under cursor |
@@ -61,36 +84,34 @@ lazy.nvim bootstraps itself and installs plugins. Run `:checkhealth` after insta
 | `,L` | Toggle list characters |
 | `,ss` | Toggle spell checking |
 | `,Space` | Clear search highlight |
-| `,rn` | Rename symbol (when LSP attached) |
-| `,ca` | Code action (when LSP attached) |
-| `gd` / `gr` / `K` | Definition / references / hover |
+| `,rn` / `,ca` | LSP rename / code action |
+| `gd` / `gr` / `K` | LSP definition / references / hover |
 
-## Notes and deliberate changes
+## Compatibility and safety
 
-- This is Neovim Lua, not a Vimscript `.vimrc`. It does not load Pathogen, CtrlP, Airline, YouCompleteMe, Conque, Ack.vim, Tagbar or NERDTree.
-- Their main workflows are replaced by maintained Neovim-native alternatives.
-- The original Python function `JumpToModifiedFileLine()` and custom `BufferList()` were not included because their implementations were not supplied.
-- The original large-file behavior made buffers read-only and modified global `eventignore`; this version instead disables swap/undo locally for files above 10 MiB. Review before editing very large files.
-- The original insert-mode abbreviations were intentionally omitted: many single-letter abbreviations can unexpectedly rewrite normal code and prose. They should be reintroduced only as explicit snippets.
-- The original Solarized theme is replaced by Gruvbox as a self-contained default. To use Solarized instead, add a compatible Solarized plugin and change the colorscheme line in `lua/plugins/ui.lua`.
-- The old tmux bracketed-paste escape-sequence injection is not reproduced. Modern terminal emulators and tmux generally handle bracketed paste; avoid duplicating terminal escape handling without testing the terminal stack.
-- No credentials, project-specific paths, or machine-specific `/home/...` paths are embedded.
+- This is a portable configuration, not a Nix flake. NixOS packaging can be added separately once the target NixOS generation and package policy are chosen.
+- Deprecated tmux options such as `status-utf8`, `status-fg`, and `pane-border-fg` have been replaced with modern options.
+- Legacy Vim Python 2 hooks, Conque GDB, custom functions whose implementations were not supplied, and potentially unsafe single-character insert abbreviations are not carried forward.
+- The tmux `M-x` prefix depends on terminal key reporting; use `C-a` if Alt-x is intercepted.
+- Plugin bootstrap and language-server installation require network access.
+- No credentials or machine-specific absolute paths are embedded.
 
 ## Validation
 
-Inside Neovim:
-
-```vim
-:checkhealth
-:Lazy
-:Mason
-:messages
-```
-
-For a Lua syntax check, if `luac` is installed:
+Run these checks after installing dependencies:
 
 ```sh
-find ~/.config/nvim -name '*.lua' -print0 | xargs -0 -n1 luac -p
+sh -n scripts/install.sh
+tmux -V
+tmux -f "$HOME/.config/tmux/tmux.conf" -L aura-check new-session -d
+tmux -L aura-check kill-server
+nvim --headless '+checkhealth' +qa
 ```
 
-For project search, install `ripgrep`. For native Telescope FZF acceleration, install a C compiler and `make`.
+For Lua syntax validation (requires `luac`):
+
+```sh
+find . -name '*.lua' -print0 | xargs -0 -n1 luac -p
+```
+
+These commands are validation instructions; a successful repository update does not imply they have been run on every target machine.
