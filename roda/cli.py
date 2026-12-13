@@ -1,7 +1,6 @@
 """Command-line entry point for RODA local agent."""
 
 import argparse
-import os
 import sys
 import urllib.error
 import urllib.request
@@ -42,13 +41,13 @@ def chat():
         print(f"RODA configuration error: {exc}", file=sys.stderr)
         return 2
     print("RODA AI local session. Type /exit to quit; /reset clears conversation context.")
-    print("Read-only tools only. No arbitrary shell execution or file editing is enabled.\\n")
+    print("Read-only tools only. No arbitrary shell execution or file editing is enabled.\n")
     history = []
     while True:
         try:
             prompt = input("you> ").strip()
         except (EOFError, KeyboardInterrupt):
-            print("\\nRODA session closed.")
+            print("\nRODA session closed.")
             return 0
         if not prompt:
             continue
@@ -61,7 +60,7 @@ def chat():
         try:
             answer = client.ask(prompt, history)
             history.extend([{"role": "user", "content": prompt}, {"role": "assistant", "content": answer}])
-            print(f"roda> {answer}\\n")
+            print(f"roda> {answer}\n")
         except (RuntimeError, OSError) as exc:
             print(f"RODA error: {exc}", file=sys.stderr)
 
