@@ -8,8 +8,10 @@ RODA requires Python 3.10 or newer. It is a Python CLI that connects to a local 
 - `python3 -m roda chat`: starts an interactive conversation.
 - `/plan <task>`: asks the model for an ordered implementation plan with tools disabled; planning cannot execute actions.
 - Bounded model tool-calling loop.
-- Read-only tools: list workspace files, read bounded UTF-8 files, inspect Git status, and request fixed validation checks.
-- Every validation check requires an interactive terminal approval. The exact check ID and command are displayed; only typing `yes` permits that one check.
+- Workspace file listing, bounded UTF-8 reads, and Git status inspection.
+- Predefined validation checks that require a separate interactive approval.
+- Proposed edits to existing workspace text files, shown as a unified diff and applied only after a separate interactive approval.
+- Backups and a JSONL audit record for approved file edits.
 - No third-party Python dependencies; standard library only.
 
 ## Configure a local model
@@ -36,9 +38,13 @@ Inside Neovim use `:RodaDoctor` and `:RodaChat`. Type `/reset` to clear conversa
 
 ## Approval and safety boundary
 
-Planning mode omits the tools field entirely, so it cannot invoke workspace tools. During chat, file listing, bounded UTF-8 reads, and Git status remain read-only. A model-requested validation check is only a request: the terminal displays the check identifier and exact fixed command, and execution proceeds only if the human types the exact response `yes`. A missing callback, EOF, any other response, or an unsupported check denies execution. Approval applies to one check only and is never remembered.
+Planning mode omits the tools field entirely, so it cannot invoke workspace tools. During chat, listing, bounded UTF-8 reads, and Git status remain read-only.
 
-The check IDs map to hard-coded commands. There is no arbitrary command parameter. The model cannot edit files, install software, access Git internals, or push/merge code. Paths are resolved and constrained to the workspace root; `.git` and common credential/secret file names and extensions are blocked; file reads are capped at 64 KiB; tool output and tool-call rounds are bounded.
+A model-requested validation check is only a request: the terminal displays the check identifier and exact fixed command, and execution proceeds only if the human types the exact response `yes`. Approval applies to one check only and is never remembered.
+
+A model-requested file edit is also only a proposal. RODA displays the unified diff and target path in the terminal, then requires the exact response `yes` for that one edit. It edits existing regular UTF-8 text files only, up to 64 KiB. It rejects absolute paths, parent traversal, symlinks, hidden paths, Git metadata, credential/secret paths, and new files. Before replacing a file, it rechecks that the contents have not changed while approval was pending. An approved edit creates a backup under the local `.roda-backups/` directory and appends path and SHA-256 metadata to `.roda-backups/audit.jsonl`. Keep this local backup directory private and do not commit it.
+
+There is no arbitrary command parameter. The model cannot install software, access credentials, create files or directories, change hidden configuration, or push/merge code. File reads and edits are capped at 64 KiB; tool output and tool-call rounds are bounded.
 
 Checks requiring optional tools report their actual failure if those tools are unavailable. The agent receives tool errors rather than an alternate shell-execution path.
 

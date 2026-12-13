@@ -38,7 +38,7 @@ def terminal_approval(check, command):
     print("\nRODA requests permission to run a predefined validation check.")
     print(f"Check: {check}")
     print(f"Command: {' '.join(command)}")
-    print("No file edits, installs, arbitrary shell commands, or Git writes are permitted.")
+    print("Only this fixed validation command will run; no shell text from the model is executed.")
     try:
         answer = input("Approve this check? Type 'yes' to run: ").strip()
     except (EOFError, KeyboardInterrupt):
@@ -47,14 +47,32 @@ def terminal_approval(check, command):
     return answer == "yes"
 
 
+def terminal_edit_approval(path, diff):
+    print("\nRODA proposes a workspace file edit.")
+    print(f"Target: {path}")
+    print("Review the complete diff below. Approval applies to this file change only.")
+    print(diff)
+    try:
+        answer = input("Apply this exact edit? Type 'yes' to apply: ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print("\nEdit approval canceled.")
+        return False
+    return answer == "yes"
+
+
 def chat():
     try:
-        client = RodaClient(Settings.from_env(), approval_callback=terminal_approval)
+        client = RodaClient(
+            Settings.from_env(),
+            approval_callback=terminal_approval,
+            edit_approval_callback=terminal_edit_approval,
+        )
     except ValueError as exc:
         print(f"RODA configuration error: {exc}", file=sys.stderr)
         return 2
     print("RODA AI local session. Type /exit to quit; /reset clears context; /plan <task> creates a plan only.")
-    print("Checks require explicit terminal approval. File writes and arbitrary commands remain disabled.\n")
+    print("File edits and validation checks require separate, explicit terminal approval.")
+    print("Edits are limited to existing, non-hidden UTF-8 files; backups and an audit record are kept.\n")
     history = []
     while True:
         try:

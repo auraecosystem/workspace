@@ -1,6 +1,8 @@
 """Unit tests for RODA's local safety boundary and approval flow."""
 import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 from roda import tools
 from roda.config import Settings
@@ -84,6 +86,70 @@ class WorkspaceToolTests(unittest.TestCase):
         self.assertIn("Inspect files", client.plan("review this"))
         self.assertNotIn("tools", seen)
         self.assertNotIn("tool_choice", seen)
+
+    def test_file_edit_denied_without_approval(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / "README.md"
+            target.write_text("before\n", encoding="utf-8")
+            with patch.object(tools, "ROOT", root):
+                result = tools.propose_file_edit("README.md", "after\n")
+            self.assertIn("Approval denied", result)
+            self.assertEqual(target.read_text(encoding="utf-8"), "before\n")
+            self.assertFalse((root / ".roda-backups").exists())
+
+    def test_approved_file_edit_creates_backup_and_audit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / "README.md"
+            target.write_text("before\n", encoding="utf-8")
+            seen = {}
+            def approve(path, diff):
+                seen["path"] = path
+                seen["diff"] = diff
+                return True
+            with patch.object(tools, "ROOT", root):
+                result = tools.propose_file_edit("README.md", "after\n", approve=approve)
+            self.assertEqual(target.read_text(encoding="utf-8"), "after\n")
+            self.assertEqual(seen["path"], "README.md")
+            self.assertIn("-before", seen["diff"])
+            self.assertIn("+after", seen["diff"])
+            self.assertIn("Applied approved edit", result)
+            backup_dir = root / ".roda-backups"
+            backups = list(backup_dir.glob("*.bak"))
+            self.assertEqual(len(backups), 1)
+            self.assertEqual(backups[0].read_text(encoding="utf-8"), "before\n")
+            audit = json.loads((backup_dir / "audit.jsonl").read_text(encoding="utf-8"))
+            self.assertEqual(audit["path"], "README.md")
+
+    def test_file_edit_rejects_hidden_and_secret_paths(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "README.md").write_text("ok", encoding="utf-8")
+            with patch.object(tools, "ROOT", root):
+                for path in (".env", ".git/config", ".config/settings", "../outside"):
+                    with self.subTest(path=path), self.assertRaises(ValueError):
+                        tools.propose_file_edit(path, "new", approve=lambda *_: True)
+
+    def test_file_edit_requires_existing_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            with patch.object(tools, "ROOT", root):
+                with self.assertRaises(ValueError):
+                    tools.propose_file_edit("new.txt", "content", approve=lambda *_: True)
+
+    def test_file_edit_cancels_if_target_changes_during_approval(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / "README.md"
+            target.write_text("before\n", encoding="utf-8")
+            def change_then_approve(path, diff):
+                target.write_text("changed externally\n", encoding="utf-8")
+                return True
+            with patch.object(tools, "ROOT", root):
+                result = tools.propose_file_edit("README.md", "after\n", approve=change_then_approve)
+            self.assertIn("changed while approval was pending", result)
+            self.assertEqual(target.read_text(encoding="utf-8"), "changed externally\n")
 
 
 if __name__ == "__main__":
