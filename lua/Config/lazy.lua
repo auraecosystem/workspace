@@ -14,7 +14,8 @@ if not vim.uv or not vim.uv.fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
-require("lazy").setup("plugins", {
+-- The repository stores plugin specs in lua/Plug-ins (capital P, hyphen).
+require("lazy").setup("Plug-ins", {
   checker = { enabled = false },
   change_detection = { notify = false },
   performance = {
